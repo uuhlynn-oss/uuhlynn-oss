@@ -1,6 +1,12 @@
-## Data Engineer | Cloud Data Platforms
+## Architecture-Oriented Data Engineer
 
-Designing and building data pipelines with a focus on architecture, data quality, and performance.
+Building reusable data pipelines and designing reliable cloud data platforms.
+
+## Technical Focus
+
+- **Cloud Data Platforms:** Microsoft Azure · Microsoft Fabric · Azure Databricks
+- **Data Processing:** Python · SQL · PySpark · Delta Lake
+- **Data Platform Engineering:** Data Pipeline Architecture · Data Integration · Pipeline Orchestration · Data Quality · Performance Optimization
 
 ## Featured Projects
 
