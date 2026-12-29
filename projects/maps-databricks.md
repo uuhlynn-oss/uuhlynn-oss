@@ -4,7 +4,7 @@
 
 ## Overview
 
-An AI-assisted data migration PoC that integrates data from multiple customer service channels into a common target data model.
+A data migration PoC with AI-assisted mapping that integrates data from multiple customer service channels into a common target data model. My work focused on the data pipeline, data modeling, and integration.
 
 ## My Contribution
 
