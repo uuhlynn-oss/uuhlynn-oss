@@ -4,7 +4,7 @@
 
 ## Overview
 
-MAPS is an AI-powered data migration platform that combines data profiling, data quality checks, and AI-assisted mapping recommendations to standardize data from multiple sources.
+MAPS is an AI-powered data migration platform that provides both mapping and data standardization recommendations. The data pipeline supports multi-format ingestion, data profiling, and data quality checks.
 
 My work focused on the data processing pipeline, rather than the AI recommendation or web application.
 
