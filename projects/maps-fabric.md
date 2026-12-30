@@ -78,6 +78,12 @@ Other team members developed the web application and AI recommendations. The [te
 
 > **Implementation scope** · This case study covers the project implementation and selected engineering experiments. The team updated the repository after the final presentation. I could not confirm whether the presentation environment included some experimental changes to data quality storage and mapping logic.
 
+## Selected implementation
+
+The public repository contains the schema extraction, fingerprinting, and registration modules, along with unit tests for schema handling and simulated registration retries.
+
+[View schema registration code and tests →](https://github.com/uuhlynn-oss/maps-fabric-pipeline)
+
 ## Engineering case studies
 
 ### 01 · Metadata-driven pipeline architecture
