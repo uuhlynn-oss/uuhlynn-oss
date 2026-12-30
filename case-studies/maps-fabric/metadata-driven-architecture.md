@@ -155,6 +155,44 @@ The pipeline generates a stable ID for the same schema. It also uses a Delta tra
 
 These safeguards cover specific retry scenarios. Concurrent writes can still require retries, and different writer versions can create conflicting registrations. Existing conflicts require investigation.
 
+### What changes when a file is processed again?
+
+A **schema definition** describes a file's columns. It uses the original column order, column names, and source data types to identify the schema. A **file-to-schema mapping** records which definition a file currently uses. Multiple files can share one definition.
+
+The IDs below are synthetic. The table illustrates the implemented behavior.
+
+| Scenario | Schema definition | File-to-schema mapping |
+|---|---|---|
+| `F001` arrives with a new schema | Register `S001`. | Link `F001` to `S001`. |
+| `F002` arrives with the same schema and different records | Reuse `S001`. | Link `F002` to `S001`. |
+| Registration is retried after the `S001` write commits | Reuse `S001`. If the same registration write is issued again, it uses the same Delta transaction identity. | Resolve the file's mapping in a separate step. |
+| `F001` is reprocessed with reordered columns | Register `S002` if that structure is new. Keep `S001`. | Update `F001` to point to `S002`. `F002` still points to `S001`. |
+| A required mapping is missing or ambiguous | Check the existing metadata for conflicts. | Stop dependent processing until the mapping can be resolved. |
+
+#### Retry scope
+
+The registration code derives a stable schema ID from the schema fingerprint. The Delta write uses a fingerprint-based `txnAppId` and a fixed `txnVersion`. This makes retries of the same committed schema-definition write idempotent.
+
+File-to-schema mapping is a separate write. If a run stops after registration commits, a retry can find the existing schema definition and continue to the mapping step. A missing or ambiguous mapping stops dependent processing. The two writes do not form a single transaction. The recorded checks do not establish correctness for every concurrent upload or mixed-version writer scenario.
+
+```text
+Read the file's ordered column metadata
+                  |
+         Build a schema fingerprint
+                  |
+      +-----------+-----------+
+      |                       |
+ Definition exists      New structure
+      |                       |
+ Reuse its ID           Register with stable ID
+      |                 and Delta transaction identity
+      +-----------+-----------+
+                  |
+     Update the file-to-schema mapping
+                  |
+     Continue only if the mapping resolves
+```
+
 ## 6. Preserving raw values and inferring types
 
 I preserved the original values during ingestion and inferred data types in a separate step. Later checks can compare each raw value with its proposed interpretation.

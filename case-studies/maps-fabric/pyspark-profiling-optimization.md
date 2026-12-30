@@ -152,6 +152,22 @@ The synthetic Parquet files included records outside the target batch and file s
 
 Runtime fell by 17.0% on the narrow dataset and 52–54% on the wide dataset. The narrow workload spent a larger share of time checking individual values, so reducing scans had a smaller effect on total runtime.
 
+### How to read the benchmark
+
+I compared two ways to profile the same synthetic Parquet input. The baseline ran a query for each column and ran extra queries for applicable format checks. The optimized version grouped statistics into batches of 10 columns and calculated exact distinct counts separately in batches of 16.
+
+The tests ran on a single machine using Spark `local[8]`, a 2 GB driver, adaptive query execution, and 200 shuffle partitions. The benchmark excluded writes to Delta Lake.
+
+| Evidence | Recorded result | What it shows |
+|---|---|---|
+| Two wide-input comparisons · 100,000 rows × 120 columns | 90.4 → 41.9 s and 100.6 → 47.9 s | Profiling runtime fell by 53.7% and 52.4% in the two recorded comparisons. |
+| Spark jobs and full Bronze scans | 390 → 50 jobs and 134 → 20 full scans | The optimized profiler ran fewer jobs and reread Bronze data fewer times. The full scan count excludes the initial check for empty input. |
+| Records read and shuffle write | 16.1M → 2.4M records and 133.7 → 101.7 MB | Spark read fewer records across repeated scans and wrote less shuffle data over the full profiling run. |
+| Narrow-input comparison · 1 million rows × 8 columns | 25.9 → 21.5 s, median of three runs | The smaller runtime reduction of 17.0% shows how the benefit varied with the workload. |
+| Output comparison | No differences across 24 compared fields on narrow input, two matching wide-input comparisons, and no differences across 36 boundary-value test columns | The outputs matched in the recorded tests after excluding the profiling timestamp. |
+
+Local runtime sometimes varied by more than 30% under similar conditions. The figures above describe the recorded comparisons. A repeatable benchmark would use the same input and Spark settings for both versions, compare outputs before timing, and capture job counts, scans, shuffle, and spill alongside runtime.
+
 ## 8. Regression testing
 
 I compared the baseline and optimized outputs after excluding the profiling timestamp.
