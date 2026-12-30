@@ -12,7 +12,7 @@ MAPS helps users migrate data from different sources into a common data model. T
 | Team | 6 members · Microsoft Data School Final Project |
 | My role | Data Pipeline Architecture & Implementation |
 | Recognition | Team Excellence Award |
-| Source availability | Private · Public engineering case studies |
+| Source availability | Selected code, tests, and Fabric Git demo are public. The original team repository is private. |
 
 [Architecture](#architecture) · [My contributions](#my-contributions) · [Engineering case studies](#engineering-case-studies) · [Results](#results)
 
@@ -80,9 +80,12 @@ Other team members developed the web application and AI recommendations. The [te
 
 ## Selected implementation
 
-The public repository contains the schema extraction, fingerprinting, and registration modules, along with unit tests for schema handling and simulated registration retries.
+| Public material | Scope | Verification |
+|---|---|---|
+| Schema registration code and tests | Schema extraction, fingerprinting, definition reuse, and simulated registration retries | All nine unit tests passed on Python 3.11.9. The tests simulate Delta writes. |
+| PL_MAPS_DEMO | Fabric definitions and notebooks for synthetic CSV initialization, Bronze ingestion, schema registration, type inference, profiling, and development data quality checks | Python syntax and JSON structure were checked locally. Fabric Git sync, workspace bindings, and end-to-end execution have not been verified. |
 
-[View schema registration code and tests →](https://github.com/uuhlynn-oss/maps-fabric-pipeline)
+[View the public MAPS Fabric repository →](https://github.com/uuhlynn-oss/maps-fabric-pipeline) · [View Fabric demo setup and verification status →](https://github.com/uuhlynn-oss/maps-fabric-pipeline#fabric-git-demo)
 
 ## Engineering case studies
 
