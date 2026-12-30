@@ -168,24 +168,23 @@ Automated quality regression coverage was limited. I would prioritize consistent
 ## Evolution to Microsoft Fabric
 
 ```mermaid
-flowchart LR
-subgraph DB["Databricks PoC"]
-A[Known sources] --> B[Predefined metadata] --> C[Profiling and DQ] --> D[Mapping] --> E[Gold validation]
-end
-subgraph FB["Fabric project"]
-F[Multi-format ingestion] --> G[Reusable schemas] --> H[Type inference and profiling] --> I[Quality validation] --> J[Approved mapping] --> K[Gold and export]
-end
-B -.->|Schema abstraction| G
-C -.->|Shared processing| H
-D -.->|Approval contract| J
+flowchart TB
+A["Azure Databricks PoC<br/>Five Predefined Channels"]
+B["Metadata-Driven Mapping<br/>Data Quality & Integration"]
+C["Engineering Lessons<br/>Schema Dependencies<br/>Limited Processing Reuse"]
+D["Microsoft Fabric<br/>Reusable Pipeline Architecture"]
+E["Schema Management<br/>Type Inference & Profiling"]
+F["Approved Mapping<br/>Gold Loading & Export"]
+A --> B
+B -.-> C
+C -.-> D
+D --> E --> F
 classDef style0 fill:#DBEAFE,stroke:#2563EB,color:#1E3A8A
-class B,C,D,G,H style0
+class A,B,D,E style0
 classDef style1 fill:#DCFCE7,stroke:#16A34A,color:#14532D
-class K style1
+class F style1
 classDef style3 fill:#FEF3C7,stroke:#D97706,color:#78350F
-class E,I,J style3
-classDef style5 fill:#F1F5F9,stroke:#64748B,color:#1E293B
-class A,F style5
+class C style3
 ```
 
 Dashed lines represent design lessons carried between projects. The two environments did not exchange records through these links.
