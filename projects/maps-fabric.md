@@ -78,12 +78,15 @@ Other team members developed the web application and AI recommendations. The [te
 
 > **Implementation scope** · This case study covers the project implementation and selected engineering experiments. The team updated the repository after the final presentation. I could not confirm whether the presentation environment included some experimental changes to data quality storage and mapping logic.
 
-## Selected implementation
+<a name="selected-implementation"></a>
 
-| Public material | Scope | Verification |
-|---|---|---|
-| Schema registration code and tests | Schema extraction, fingerprinting, definition reuse, and simulated registration retries | All nine unit tests passed on Python 3.11.9. The tests simulate Delta writes. |
-| PL_MAPS_DEMO | Fabric definitions and notebooks for synthetic CSV initialization, Bronze ingestion, schema registration, type inference, profiling, and development data quality checks | Python syntax and JSON structure were checked locally. Fabric Git sync, workspace bindings, and end-to-end execution have not been verified. |
+## Public Implementation and Validation
+
+The full MAPS Fabric team project remains in a private development repository. The public repository packages selected components so reviewers can inspect the code and run the schema registration tests locally.
+
+**Schema registration.** All nine unit tests passed on Python 3.11.9. The tests use simulated Delta writes.
+
+**Fabric demo.** `PL_MAPS_DEMO` is a separate demo based on the original pipeline. Its Python syntax and JSON definitions were checked locally. Importing and running this demo in a fresh Fabric workspace is still pending validation.
 
 [View the public MAPS Fabric repository →](https://github.com/uuhlynn-oss/maps-fabric-pipeline) · [View Fabric demo setup and verification status →](https://github.com/uuhlynn-oss/maps-fabric-pipeline#fabric-git-demo)
 
