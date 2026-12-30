@@ -4,7 +4,9 @@
 
 <img alt="Python" src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white"> <img alt="SQL" src="https://img.shields.io/badge/SQL-4169E1?style=flat-square"> <img alt="PySpark" src="https://img.shields.io/badge/PySpark-E25A1C?style=flat-square&logo=apachespark&logoColor=white"> <img alt="Microsoft Fabric" src="https://img.shields.io/badge/Microsoft%20Fabric-117865?style=flat-square"> <img alt="Databricks" src="https://img.shields.io/badge/Databricks-FF3621?style=flat-square&logo=databricks&logoColor=white"> <img alt="Azure" src="https://img.shields.io/badge/Azure-0078D4?style=flat-square"> <img alt="Delta Lake" src="https://img.shields.io/badge/Delta%20Lake-00ADD8?style=flat-square">
 
-> Architecture-oriented Data Engineer focused on building reusable data pipelines and reliable cloud data platforms. Experienced in metadata-driven pipeline design, data quality engineering, and PySpark performance optimization across Microsoft Fabric and Azure Databricks.
+> I build data pipelines on Microsoft Fabric and Azure Databricks. I focus on reusable pipeline design, data quality, and PySpark performance optimization.
+>
+> In my recent projects, I used metadata to process files with different schemas and reduced repeated data scans during profiling.
 
 🎓 **Microsoft Certified: Fabric Data Engineer Associate** · DP-700
 
@@ -16,11 +18,11 @@
 <tr><td width="100%">
 <h3><a href="https://github.com/uuhlynn-oss/uuhlynn-oss/blob/main/projects/maps-fabric.md">MAPS — Data Migration Pipeline on Microsoft Fabric</a></h3>
 <p>2026 · Microsoft Data School · Team Project · 🏆 <strong>Excellence Award</strong></p>
-<p>A metadata-driven migration pipeline supporting multi-format ingestion, type inference, data profiling, quality validation, and AI-assisted mapping.</p>
+<p>A metadata-driven pipeline that loads files in multiple formats, infers data types, profiles columns, and checks data quality. The platform also provides AI-assisted mapping recommendations.</p>
 <p><strong>My Contribution</strong><br>
-Designed the Bronze-to-export processing flow, separated raw records from schema metadata, and optimized PySpark profiling by reducing repeated scans.</p>
+I designed the pipeline from ingestion to export. I separated raw data from schema metadata and optimized PySpark profiling by reducing repeated scans.</p>
 <p><strong>Performance Highlights</strong><br>
-Reduced profiling runtime by <strong>52–54%</strong> and Spark jobs from <strong>390 to 50</strong> in local benchmarks using 100,000 rows × 120 columns of synthetic data.</p>
+In two local tests with 100,000 rows and 120 columns of synthetic data, I reduced profiling runtime by <strong>52–54%</strong>. Spark jobs dropped from <strong>390 to 50</strong>.</p>
 <p>
 <img alt="Microsoft Fabric" src="https://img.shields.io/badge/Microsoft%20Fabric-117865?style=flat-square">
 <img alt="PySpark" src="https://img.shields.io/badge/PySpark-E25A1C?style=flat-square">
@@ -36,11 +38,11 @@ Reduced profiling runtime by <strong>52–54%</strong> and Spark jobs from <stro
 <tr><td width="100%">
 <h3><a href="https://github.com/uuhlynn-oss/uuhlynn-oss/blob/main/projects/maps-databricks.md">MAPS — Data Migration PoC on Azure Databricks</a></h3>
 <p>2026 · Microsoft Data School · Team Project · Case Study</p>
-<p>A data migration PoC integrating heterogeneous customer service data into a common target model through metadata-driven transformations and automated quality checks.</p>
+<p>A data migration proof of concept (PoC) that combines customer service data from five channels into a common data model using metadata-driven transformations and automated data quality checks.</p>
 <p><strong>My Contribution</strong><br>
-Configured channel-based ingestion with Azure Data Factory, implemented column profiling and rule-based validation, and refactored metadata-driven mapping execution.</p>
+I configured Azure Data Factory pipelines, implemented column profiling and rule-based validation, and refactored the metadata-driven mapping logic.</p>
 <p><strong>Design Evolution</strong><br>
-The limitations of predefined source structures informed the metadata-driven architecture of the subsequent Microsoft Fabric project.</p>
+The PoC relied on predefined source schemas. In the next project, I separated schema metadata from raw data so the pipeline could handle different file layouts.</p>
 <p>
 <img alt="Azure Databricks" src="https://img.shields.io/badge/Azure%20Databricks-FF3621?style=flat-square">
 <img alt="Azure Data Factory" src="https://img.shields.io/badge/Azure%20Data%20Factory-0078D4?style=flat-square">
@@ -55,11 +57,11 @@ The limitations of predefined source structures informed the metadata-driven arc
 <table width="100%">
 <tr><td width="100%">
 <h3><a href="https://github.com/uuhlynn-oss/inference_pipeline_az_5dtteam5">Real-Time Transit Congestion Prediction &amp; Decision Support</a></h3>
-<p>2026 · Microsoft Data School · Team Project</p>
-<p>An Azure-based MVP combining streaming data processing, ML inference, and RAG-based decision support for public transit operators.</p>
+<p>2026 · Microsoft Data School · Team Project · MVP</p>
+<p>An Azure-based system that processes bus and subway data, predicts congestion, and sends alerts. The team also built a decision support tool using retrieval-augmented generation (RAG).</p>
 <p><strong>My Contribution</strong><br>
-Implemented an Azure Functions prediction workflow, integrated six Azure ML endpoint configurations, and introduced bounded concurrency with per-request error handling.</p>
-<p>Developed PostgreSQL result persistence and automated subway congestion notifications.</p>
+I built a prediction workflow in Azure Functions and integrated six Azure ML endpoint configurations. I limited concurrent requests and handled failures for each prediction job independently.</p>
+<p>I also saved prediction results to PostgreSQL and automated subway congestion alerts through Microsoft Teams.</p>
 <p>
 <img alt="Azure Functions" src="https://img.shields.io/badge/Azure%20Functions-0078D4?style=flat-square">
 <img alt="Azure Event Hubs" src="https://img.shields.io/badge/Azure%20Event%20Hubs-0078D4?style=flat-square">

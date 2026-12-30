@@ -2,7 +2,7 @@
 
 **2026 · Microsoft Data School · Team Project · 🏆 Excellence Award**
 
-A metadata-driven data pipeline for an AI-powered migration platform that helps users standardize heterogeneous source data, review mapping recommendations, and transform records into an approved target model.
+MAPS helps users migrate data from different sources into a common data model. The platform uses AI to suggest field mappings. Users review and approve the mappings before the pipeline transforms the data.
 
 `Microsoft Fabric` `PySpark` `Delta Lake` `OneLake` `Azure SQL`
 
@@ -18,9 +18,9 @@ A metadata-driven data pipeline for an AI-powered migration platform that helps 
 
 ## Overview
 
-Our earlier [Azure Databricks migration PoC](maps-databricks.md) depended on predefined source structures. For MAPS Fabric, I separated source records from schema metadata so that different file layouts could share profiling and validation logic.
+Our earlier [Azure Databricks migration PoC](maps-databricks.md) required predefined source schemas.
 
-The platform combines this pipeline with AI-generated standardization and mapping recommendations. Users review the proposed mappings before the pipeline applies them.
+For MAPS Fabric, I separated raw records from schema metadata. This allowed files with different layouts to share the same profiling and validation logic. The platform also suggests ways to standardize the data.
 
 ## Architecture
 
@@ -56,7 +56,9 @@ classDef style5 fill:#F1F5F9,stroke:#64748B,color:#1E293B
 class A,B style5
 ```
 
-Dashed connections represent logical dependencies and application-level integration. Physical interfaces are simplified for clarity.
+The pipeline stores raw data in the Bronze layer and manages schema metadata separately. It then profiles the data, checks its quality, and applies approved mappings.
+
+Dashed lines show dependencies between components and integrations with the application. The diagram simplifies the physical interfaces.
 
 | Layer | Responsibility |
 |---|---|
@@ -67,32 +69,36 @@ Dashed connections represent logical dependencies and application-level integrat
 
 ## My contributions
 
-- **Architecture and ingestion.** I designed the processing flow from Bronze to export, implemented four file ingestion paths and separated raw records from reusable schema definitions.
-- **Profiling and quality.** I implemented value-based type inference, column profiles, validation checks and record isolation. I reduced repeated Spark scans and compared outputs across implementations.
-- **Mapping and integration.** I coordinated interfaces with the web team, implemented approval-aware mapping and separated Gold loading from mapping execution. Multiple sources could contribute to a common target.
-- **Testing.** I developed component and regression tests and compared aggregation strategies, batch sizes and caching behavior.
+- **Pipeline architecture and ingestion.** I designed the processing flow from Bronze to export. I implemented ingestion for CSV, XLSX, TXT, and JSON files and separated raw records from reusable schema definitions.
+- **Data profiling and quality.** I implemented type inference, column profiling, and data quality checks. I also quarantined invalid records and reduced repeated Spark scans.
+- **Mapping and integration.** I worked with the web team to define how the application and pipeline exchange data. I implemented the logic to apply approved mappings and kept Gold loading separate. The pipeline could load data from multiple sources into a common target.
+- **Testing and performance.** I developed component and regression tests. I compared aggregation strategies, batch sizes, and caching approaches to identify performance bottlenecks.
 
 Other team members developed the web application and AI recommendations. The [team application repository](https://github.com/c-m1ne/Microsoft-DataSchool-3rd-Project) documents those components. We maintained the Fabric pipeline separately.
 
-> **Implementation scope** · These documents cover project development and selected engineering experiments. The later repository reconstruction differs from the presentation deployment. Deployment of the experimental DQ storage changes and some mapping refinements remains unconfirmed.
+> **Implementation scope** · This case study covers the project implementation and selected engineering experiments. The team updated the repository after the final presentation. I could not confirm whether the presentation environment included some experimental changes to data quality storage and mapping logic.
 
 ## Engineering case studies
 
 ### 01 · Metadata-driven pipeline architecture
 
-How can we process a new file layout without duplicating profiling logic? I separated file identity from structural identity and defined how the pipeline registers, reuses and validates schema associations.
+**How can we process files with different schemas without rewriting the profiling logic?**
+
+I separated file identity from schema identity and defined how the pipeline registers, reuses, and validates schemas.
 
 [Read the architecture case study →](../case-studies/maps-fabric/metadata-driven-architecture.md)
 
 ### 02 · PySpark profiling optimization
 
-How can we reduce repeated reads while preserving exact results? I batched statistical expressions and evaluated distinct-value calculations separately.
+**How can we reduce repeated data scans while keeping the results accurate?**
+
+I grouped statistical calculations into batches and computed exact distinct counts separately.
 
 [Read the performance case study →](../case-studies/maps-fabric/pyspark-profiling-optimization.md)
 
 ## Results
 
-| Metric · 100,000 rows × 120 columns | Before | After | Reduction |
+| Metric · 100,000 rows × 120 columns | Baseline | Optimized | Reduction |
 |---|---:|---:|---:|
 | Execution time · Run 1 | 90.4 s | 41.9 s | 53.7% |
 | Execution time · Run 2 | 100.6 s | 47.9 s | 52.4% |
@@ -100,13 +106,17 @@ How can we reduce repeated reads while preserving exact results? I batched stati
 | Bronze scans | 134 | 20 | 85.1% |
 | Shuffle write | 133.7 MB | 101.7 MB | 23.9% |
 
-The revised implementation matched the baseline in the recorded narrow, wide and boundary-value comparisons.
+The baseline and optimized versions produced matching results in the recorded tests on narrow datasets, wide datasets, and boundary values.
 
-> Local Spark measurements used synthetic data and excluded Delta result persistence. Equivalent performance changes on Fabric remain unverified.
+> These benchmarks used synthetic data on local Spark and excluded Delta writes. Performance improvements on Microsoft Fabric have not been independently verified.
 
 ## Limitations and next steps
 
-I would test schema compatibility across additional domains, benchmark the complete Fabric workflow, and evaluate parallel loads for independent files. Some local tests remained dependency-sensitive or failed. End-to-end automated deployment across workspaces was incomplete.
+- Test schema compatibility across more business domains.
+- Benchmark the full pipeline on Microsoft Fabric, including Delta writes.
+- Evaluate parallel loading for independent files.
+- Resolve remaining local test failures and environment dependencies.
+- Complete automated deployment across workspaces.
 
 ---
 

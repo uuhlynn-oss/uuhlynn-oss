@@ -1,16 +1,18 @@
 # MAPS — Data Migration PoC on Azure Databricks
 
-### AI-Assisted Mapping & Metadata-Driven Data Integration
+### AI-Assisted Mapping and Metadata-Driven Data Integration
 
 **September 2026 · Microsoft Data School · 4-person team · Proof of Concept**
 
-Five insurance customer service channels stored similar business information under different field names, formats and codes. Our team built a migration workflow to profile those sources, check data quality and integrate records into a common target model.
+Five insurance customer service channels stored similar information using different column names, formats, and business codes.
+
+Our team built a migration pipeline to profile the data, check its quality, and combine records into a common data model.
 
 `Azure Databricks` `Azure Data Factory` `PySpark` `Delta Lake` `ADLS Gen2` `Unity Catalog`
 
 [Architecture](#architecture) · [My contributions](#my-contributions) · [Engineering decisions](#engineering-decisions) · [Validation](#results-and-validation) · [Evolution to Fabric](#evolution-to-microsoft-fabric)
 
-> **Documentation-only case study** · I contributed to data pipeline design and implementation. All example records are synthetic. This document excludes original source code, internal configuration and project datasets.
+> **Documentation-only case study** · I contributed to pipeline design and implementation. All examples use synthetic data. The original source code, internal configuration, and project datasets remain private.
 
 ## Architecture
 
@@ -48,7 +50,9 @@ classDef style5 fill:#F1F5F9,stroke:#64748B,color:#1E293B
 class A,B,C,D,E style5
 ```
 
-Azure Data Factory moved source files into Bronze. Databricks Workflows coordinated profiling, quality checks, mapping and Gold validation. Delta Lake stored the records, and Unity Catalog organized the data assets. Workflow run identifiers connected mapping and Gold results to their executions.
+Azure Data Factory loaded source files into the Bronze layer. Databricks Workflows coordinated data profiling, quality checks, mapping, and Gold validation.
+
+Delta Lake stored the records, and Unity Catalog organized the data assets. Run IDs linked mapping and validation results to each workflow execution.
 
 The dashed links illustrate issue reporting and the broader team's recommendation workflow. The PoC did not enforce approval across every mapping execution.
 
@@ -62,16 +66,16 @@ The dashed links illustrate issue reporting and the broader team's recommendatio
 
 ## My contributions
 
-- **Ingestion.** I helped configure ADLS Gen2 storage and data layers. I configured channel-based ingestion using Azure Data Factory Copy Activity and ForEach, and contributed to Databricks notebook integration.
-- **Profiling and quality.** I implemented column profiling and rule-based validation, contributed to versioned rules and record-level issue reporting, and investigated duplicate results across runs.
-- **Mapping and integration.** I refactored metadata-driven mapping execution and contributed to customer integration, identifier generation, Gold validation and rerun handling.
-- **Verification.** I compared transformed outputs with existing reference results and investigated downstream processing errors.
+- **Data ingestion.** I helped configure ADLS Gen2 storage and data layers. I configured channel-based pipelines in Azure Data Factory using Copy Activity and ForEach and contributed to Databricks notebook integration.
+- **Data profiling and quality.** I implemented column profiling and rule-based validation. I also contributed to rule versioning and record-level issue reporting and investigated duplicate results across runs.
+- **Mapping and integration.** I refactored the metadata-driven mapping logic and contributed to customer integration, ID generation, Gold validation, and rerun handling.
+- **Verification.** I compared transformed records with reference results and investigated errors in later pipeline stages.
 
-The team lead defined business requirements, the target model and policies. Other team members developed AI recommendations and the review application. My focus was translating the requirements into processing components.
+The team lead defined the business requirements, policies, and target data model. Other team members developed the AI recommendations and review application.
 
 ## Engineering decisions
 
-### 1. Separate mapping definitions from execution
+### 1. Separate mapping rules from execution logic
 
 The three examples below represent the same business concepts differently.
 
@@ -81,13 +85,13 @@ The three examples below represent the same business concepts differently.
 | Salesforce | full_name | date_of_birth | 1995-11-08 |
 | Website | name | dob | 2001/03/21 |
 
-Mapping metadata specifies the source field, target field and transformation. The three name fields can map directly to a common customer name. The dates require format-specific parsing.
+The mapping metadata defines the source field, target field, and transformation rule. All three name fields can map directly to the same target field. Dates require different parsing rules depending on their original format.
 
-A shared execution path reduced duplication for known sources. Each new source still needed metadata preparation and explicit assumptions about its schema.
+This approach reduced duplicate processing logic. Each new source still required mapping metadata and a review of its schema.
 
-### 2. Limit automatic cleansing to predictable changes
+### 2. Automatically correct only predictable errors
 
-A missing required identifier and an unknown business code call for different responses. Correcting an ambiguous code automatically could change its business meaning.
+A missing required ID and an unknown business code require different responses. Automatically changing an ambiguous code could alter its meaning.
 
 | Policy outcome | Intended behavior |
 |---|---|
@@ -98,7 +102,9 @@ A missing required identifier and an unknown business code call for different re
 
 These labels summarize the policy. Severity names differed across artifacts, and final threshold alignment remains unverified.
 
-Automatic corrections required an explicit deterministic rule, preserved business meaning and a second validation pass. For example, a known date format can be normalized. An invalid calendar date cannot establish the intended date. Unknown codes remain visible for investigation.
+The pipeline corrected a value only when a predefined rule produced a predictable result and preserved its business meaning. It then validated the corrected value again.
+
+For example, the pipeline can standardize a known date format. An invalid date does not tell us which date the user intended. Unknown codes remain visible for review.
 
 ```mermaid
 flowchart TB
@@ -126,31 +132,35 @@ class G,I,M style4
 
 This simplified view shows the exception paths. Actual routing depends on policy and thresholds.
 
-### 3. Retain rule and execution history
+### 3. Track rule versions and pipeline runs
 
-A change in the number of rejected records can come from a new rule, a different input or both. I worked on processing that associates rule versions and execution identifiers with rule-level results and record-level issues.
+The number of rejected records can change when the input changes, the rules change, or both. I helped link rule-level results and record-level issues to rule versions and run IDs.
 
-Retaining prior executions supports investigation. It also requires consumers to select the intended run. A repeated result needs enough context to distinguish historical evidence from accidental duplication.
+Keeping previous results helps the team investigate errors. Consumers must select the intended run to distinguish earlier results from unintended duplicates.
 
-### 4. Separate mapping issues from target failures
+### 4. Separate mapping errors from target validation errors
 
-An unresolved code lookup can leave other attributes intact. For selected lookup failures, the pipeline recorded the issue and preserved the candidate for further assessment. Target validation then determined whether the candidate could enter Gold.
+A missing reference value does not always invalidate the entire record. For selected lookup failures, the pipeline recorded the issue and kept the candidate record. Target validation then determined whether the record could enter the Gold layer.
 
-This kept the cause of a transformation problem visible. It also created intermediate states to manage. Candidate and quarantine writes were separate transactions, leaving recovery after a partial write as an open issue.
+This made the cause of the error visible. The pipeline saved candidate records and quarantined records in separate transactions. A failure between those writes could leave inconsistent results.
 
-### 5. Protect entity relationships during reruns
+### 5. Preserve customer relationships during reruns
 
-Regenerating customer identifiers on every run can invalidate dependent contract and interaction records. The intended behavior was to reuse existing identifiers and allocate new ones only for new customers. I contributed to the integration logic. Gold processing included primary-key-based replacement of affected records.
+Creating new customer IDs on every run can break relationships with existing contracts and interactions. The intended design reused existing IDs and assigned new IDs only to new customers.
 
-Complete identifier stability, rollback and consistency across all rerun scenarios were not independently verified.
+I contributed to this integration logic. The Gold layer used primary keys to replace affected records.
+
+We did not independently verify ID stability, rollback, and consistency across all rerun scenarios.
 
 ## AI-assisted mapping and human review
 
-The data quality engine applied deterministic rules. AI suggestions supported field interpretation in the broader Gold-to-target workflow, where users could review proposed mappings. A quality flag requiring review did not imply an interactive approval step in the DQ engine.
+The data quality engine applied predefined rules and flagged records for review. The AI component suggested field mappings for the Gold-to-target workflow. Users could review those suggestions in a separate application.
+
+Flagging a record did not automatically start an approval workflow.
 
 ## Results and validation
 
-The project connected ingestion, profiling, cleansing, mapping and Gold validation. Project records document these comparisons.
+The project connected ingestion, profiling, cleansing, mapping, and Gold validation. The project team recorded the following comparisons.
 
 | Target | Recorded result |
 |---|---|
@@ -159,11 +169,13 @@ The project connected ingestion, profiling, cleansing, mapping and Gold validati
 | Product | Output matched |
 | Product reference data | **189 of 189 reference entries matched** |
 
-The original cloud environment has been retired. The full comparison scripts and coverage could not be revalidated. The 189 entries describe one reference check. They do not establish an overall accuracy rate. No independently verified performance benchmark is available.
+The original cloud environment has been retired. I could not recheck the complete comparison scripts or test coverage.
+
+The 189 records represent one recorded validation check. They do not establish the accuracy of the entire migration. No independently verified performance benchmark is available.
 
 ## Limitations and improvements
 
-Automated quality regression coverage was limited. I would prioritize consistent severity definitions, failure recovery across related writes, explicit rerun contracts and reproducible test fixtures. The next iteration also addressed structural assumptions about the inputs.
+Automated regression tests for data quality covered only part of the workflow. My next priorities would be to standardize severity levels, improve recovery after partial writes, define expected behavior for reruns, and add reproducible test cases.
 
 ## Evolution to Microsoft Fabric
 
@@ -187,7 +199,9 @@ classDef style3 fill:#FEF3C7,stroke:#D97706,color:#78350F
 class C style3
 ```
 
-Dashed lines represent design lessons carried between projects. The two environments did not exchange records through these links.
+The Databricks PoC showed where the pipeline depended on predefined schemas. I used those lessons when designing the next pipeline on Microsoft Fabric.
+
+Dashed lines show how the design evolved. No data moved between the two environments through these links.
 
 | Databricks PoC constraint | Fabric design response |
 |---|---|
@@ -197,9 +211,9 @@ Dashed lines represent design lessons carried between projects. The two environm
 | Recommendation and execution had separate responsibilities | Check mapping authorization and separate Gold loading |
 | Functional comparison dominated testing | Add regression comparisons and local Spark profiling experiments |
 
-The team evaluated Fabric for the expanded workflow. We did not run a controlled cost or performance comparison between platforms. The improvements describe engineering choices made as requirements changed.
+The team evaluated Fabric as the project requirements expanded. We did not run a controlled performance or cost comparison between the two platforms.
 
-**What carried forward:** define how each stage handles bad data, give mapping metadata an execution contract, and validate relationships and rerun behavior alongside successful completion.
+**Key takeaway** · Define how the pipeline handles invalid records, how it executes mapping rules, and how reruns affect existing data and relationships.
 
 ### Continue exploring MAPS
 

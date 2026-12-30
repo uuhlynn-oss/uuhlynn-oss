@@ -9,9 +9,13 @@
 
 ## 1. Executive summary
 
-I grouped compatible statistical expressions and calculated exact distinct counts separately. On the wide dataset, profiling took less than half the original time in two local comparisons. I checked output consistency before evaluating the performance difference.
+The original profiler scanned the same data many times. I grouped column statistics into batches and calculated exact distinct counts separately.
 
-| Metric · 100,000 rows × 120 columns | Before | After | Reduction |
+In two local tests on 100,000 rows and 120 columns, the optimized version reduced runtime by **52–54%**. The number of Spark jobs dropped from **390 to 50**.
+
+I checked that both versions produced matching results in the recorded regression tests before comparing performance.
+
+| Metric · 100,000 rows × 120 columns | Baseline | Optimized | Reduction |
 |---|---:|---:|---:|
 | Execution time · Run 1 | 90.4 s | 41.9 s | 53.7% |
 | Execution time · Run 2 | 100.6 s | 47.9 s | 52.4% |
@@ -19,11 +23,13 @@ I grouped compatible statistical expressions and calculated exact distinct count
 | Bronze scans | 134 | 20 | 85.1% |
 | Shuffle write | 133.7 MB | 101.7 MB | 23.9% |
 
-> **Scope** · Local Spark, synthetic Parquet input, Delta persistence excluded. These measurements do not establish equivalent improvements in Microsoft Fabric.
+> **Benchmark scope** · Local Spark with synthetic Parquet data. The tests excluded Delta writes. These results do not establish the same performance improvement on Microsoft Fabric.
 
 ## 2. The performance problem
 
-The original profiler combined basic statistics and distinct counts in one query per column. An additional query checked each applicable semantic format. Wide files led to repeated reads of the same Bronze data.
+The original profiler ran a separate query for each column. Each query calculated basic statistics and exact distinct counts.
+
+Additional queries checked whether values matched expected formats. As the number of columns increased, Spark repeatedly scanned the same Bronze data.
 
 ```mermaid
 flowchart TB
@@ -51,20 +57,20 @@ classDef style3 fill:#FEF3C7,stroke:#D97706,color:#78350F
 class J style3
 ```
 
-## 3. Counting reads
+## 3. Measuring repeated data scans
 
-Let **C** be the number of business columns and **S** the number requiring semantic checks. Both versions first check whether the input is empty.
+Let **C** be the number of business columns and **S** be the number of columns that require additional format checks. Both versions first check whether the input is empty.
 
 | Strategy | Bronze-reading actions | Wide example |
 |---|---|---|
 | Original | `1 + C + S` | 1 + 120 + 14 = 135 |
 | Batched | `1 + ceil(C / 10) + ceil(C / 16)` | 1 + 12 + 8 = 21 |
 
-The initial empty-input check reads only part of the input. Excluding that action gives **134 versus 20 full scans**.
+The initial empty-input check reads only part of the data. Excluding that check, the number of full scans dropped from **134 to 20**.
 
-## 4. Choosing a statistical batch size
+## 4. Choosing a batch size for statistics
 
-I retained the expressions for nulls, empty strings, ranges, conversion validity, date parsing and semantic checks. I changed how many columns shared an aggregation.
+I kept the existing checks for nulls, empty strings, ranges, type conversions, dates, and expected formats. I changed how many columns Spark processed in each aggregation query.
 
 **Wide dataset · Statistical stage only · Median of three runs**
 
@@ -79,17 +85,22 @@ I retained the expressions for nulls, empty strings, ranges, conversion validity
 | 60 | 2 | 36.3 s |
 | 120 | 1 | 37.2 s |
 
-One query over all 120 columns took almost as long as 120 separate queries. **Ten columns** gave the lowest measured median for this workload.
+Processing all 120 columns in one query took almost as long as running 120 separate queries. I selected a batch size of **10 columns** because it had the lowest median runtime for this workload.
 
 ## 5. Computing exact distinct counts
 
-In the inspected Spark plan, multiple `countDistinct` expressions produced an `Expand` operation. Spark replicated rows across groups and included several expressions in the shuffle key.
+The Spark execution plan showed an `Expand` operation when a query contained multiple `countDistinct` expressions. This operation created additional rows, and the shuffle key included several expressions.
 
-I compared this with unpivoting a batch into pairs of **column index and value**. After deduplicating those pairs, the pipeline counts the remaining values per column. Columns without valid values receive zero.
+I tested an alternative using unpivot, which converts columns into rows. The optimized version processes each batch in four steps.
+
+1. Convert the batch into pairs of **column index and value**.
+2. Remove duplicate pairs.
+3. Count the remaining valid values for each column.
+4. Return zero for columns with no valid values.
 
 For example, three rows containing (A, X), (B, X) and (A, Y) produce four unique pairs across two columns. Each column therefore has two distinct values.
 
-**100,000 rows × 120 columns · Dedicated distinct-count experiment**
+**100,000 rows × 120 columns · Separate benchmark for distinct counts**
 
 | Method | Batch size | Time | Shuffle write |
 |---|---:|---:|---:|
@@ -101,11 +112,11 @@ For example, three rows containing (A, X), (B, X) and (A, Y) produce four unique
 | Unpivot | 16 | 19.4 s | 102 MB |
 | Unpivot | 40 | 18.5 s | 107 MB |
 
-These isolated timings come from separate experiments. They cannot be summed to reconstruct the full profiling time.
+These timings come from separate experiments. Adding them together would not give the full profiling time.
 
 ## 6. Testing larger inputs
 
-The 40-column unpivot was slightly faster at 100,000 rows. I increased the input to **400,000 rows × 120 columns** before choosing a configuration.
+An unpivot batch size of 40 performed slightly better on 100,000 rows. I repeated the experiment with **400,000 rows × 120 columns** before choosing the final configuration.
 
 | Method | Batch size | Run 1 | Run 2 | Shuffle write |
 |---|---:|---:|---:|---:|
@@ -114,11 +125,13 @@ The 40-column unpivot was slightly faster at 100,000 rows. I increased the input
 | Unpivot | 120 | 56.4 s | 61.3 s | 218 MB |
 | countDistinct | 16 | 29.7 s | 39.3 s | 372 MB |
 
-The 120-column unpivot recorded 4.1 GB of memory spill and 318 MB of disk spill. Neither 16 nor 40 recorded spill in these runs. I selected **16 columns** because it performed well on both input sizes and was faster on the larger dataset.
+The 120-column batch reported 4.1 GB of memory spill and 318 MB of disk spill. The 16-column and 40-column batches reported no spill in these runs.
 
-The isolated distinct-count step wrote more shuffle data than the single-column alternative (102 vs. 74 MB). Across the complete profiler, changing the statistical aggregation also reduced intermediate data, bringing total shuffle write down from 133.7 to 101.7 MB.
+I selected **16 columns** because it performed well on both datasets and was faster on the larger input.
 
-## 7. Complete profiling comparison
+The optimized distinct-count step wrote more shuffle data than the single-column baseline (102 vs. 74 MB). However, batching the statistical calculations reduced intermediate data. Total shuffle write across the complete profiler dropped from 133.7 MB to 101.7 MB.
+
+## 7. Full profiling benchmark
 
 Windows 11 · Intel Core i7-1165G7 · 15.7 GB RAM · Spark `local[8]` · 2 GB driver · adaptive execution enabled · 200 shuffle partitions.
 
@@ -137,11 +150,11 @@ The synthetic Parquet files included records outside the target batch and file s
 | Records read | 13.2M → 2.4M | 16.1M → 2.4M |
 | Shuffle write | 71.7 → 52.5 MB | 133.7 → 101.7 MB |
 
-Row-level work such as semantic pattern matching accounted for more of the narrow workload. Fewer reads translated into a smaller time improvement there.
+Runtime fell by 17.0% on the narrow dataset and 52–54% on the wide dataset. The narrow workload spent a larger share of time checking individual values, so reducing scans had a smaller effect on total runtime.
 
 ## 8. Regression testing
 
-I compared the original and revised outputs, excluding the profiling timestamp.
+I compared the baseline and optimized outputs after excluding the profiling timestamp.
 
 | Scenario | Recorded result |
 |---|---|
@@ -150,15 +163,17 @@ I compared the original and revised outputs, excluding the profiling timestamp.
 | Boundary values | No differences across 36 test columns |
 | ANSI mode | Matching results in tested configurations |
 
-Cases included NULLs, whitespace, invalid dates, conversion failures, all-null columns, NaN, timestamps and Boolean values. I also checked that a completed check with zero matches remained distinguishable from a check that never ran.
+The tests covered nulls, whitespace, invalid dates, failed conversions, all-null columns, NaN values, timestamps, and Boolean values. I also verified that the pipeline could distinguish a completed check with zero matches from a check that never ran.
 
-The output schema, exact distinct counts and single Delta commit per file were retained in the design. The local test substituted metadata access and persistence, so it did not measure Delta write performance.
+The design kept the same output schema, exact distinct counts, and one Delta commit per file. The local test used substitutes for metadata access and storage, so it did not measure Delta write performance.
 
-## 9. Limits and next steps
+## 9. Limitations and next steps
 
-Timing variation sometimes exceeded 30% under similar local conditions. I compared alternatives within each experiment. The selected batch sizes depend on data distribution, available memory and expression complexity.
+Runtime sometimes varied by more than 30% under similar local conditions. I compared alternatives within each experiment. The best batch size depends on data distribution, available memory, and query complexity.
 
-I would repeat the comparison on Fabric with Delta writes enabled, a fixed runtime and comparable capacity conditions. The main lesson from these tests was to check output equivalence, shuffle and spill alongside the timing. The configuration with the fewest queries was often slower.
+I would repeat the benchmark on Fabric with Delta writes enabled, a fixed runtime version, and comparable compute capacity.
+
+**Key takeaway** · Fewer queries did not always mean faster execution. I evaluated runtime, shuffle, spill, and output accuracy together.
 
 ---
 
