@@ -1,6 +1,12 @@
 ## Architecture-Oriented Data Engineer
 
-Building reusable data pipelines and designing reliable cloud data platforms.
+I design metadata-driven data pipelines that adapt to different source schemas and support reusable data quality checks.
+
+My work focuses on **cloud data platforms, data quality, and Spark performance optimization** using Microsoft Fabric and Azure Databricks.
+
+🎓 **Microsoft Certified: Fabric Data Engineer Associate** · DP-700
+
+[LinkedIn](https://www.linkedin.com/in/bolyun-kim/) · [Technical Blog](https://velog.io/@uuhlynn/posts)
 
 ## Technical Focus
 
@@ -19,8 +25,11 @@ Pipeline Architecture · Metadata-Driven Processing · Data Integration · Data 
 <tr><td width="100%">
 <h3><a href="https://github.com/uuhlynn-oss/uuhlynn-oss/blob/main/projects/maps-fabric.md">MAPS — Data Migration Pipeline on Microsoft Fabric</a></h3>
 <p>2026 · Microsoft Data School · Team Project · 🏆 <strong>Excellence Award</strong></p>
-<p>A metadata-driven data pipeline for a migration platform with AI-powered standardization and mapping recommendations, supporting multi-format ingestion, type inference, data profiling, and quality validation.</p>
-<p><strong>My Role</strong> · Data Pipeline Architecture · Metadata-Driven Processing · Data Quality Engineering · Performance Optimization</p>
+<p>A metadata-driven migration pipeline supporting multi-format ingestion, type inference, data profiling, quality validation, and AI-assisted mapping.</p>
+<p><strong>My Contribution</strong></p>
+<p>Designed the Bronze-to-export processing flow, separated raw records from schema metadata, and optimized PySpark profiling by reducing repeated scans.</p>
+<p><strong>Performance Highlights</strong></p>
+<p>Reduced profiling runtime by <strong>52–54%</strong> and Spark jobs from <strong>390 to 50</strong> in local benchmarks using 100,000 rows × 120 columns of synthetic data.</p>
 <p>
 <img alt="Microsoft Fabric" src="https://img.shields.io/badge/Microsoft%20Fabric-117865?style=flat-square">
 <img alt="PySpark" src="https://img.shields.io/badge/PySpark-E25A1C?style=flat-square">
@@ -28,7 +37,12 @@ Pipeline Architecture · Metadata-Driven Processing · Data Integration · Data 
 <img alt="OneLake" src="https://img.shields.io/badge/OneLake-117865?style=flat-square">
 <img alt="Medallion Architecture" src="https://img.shields.io/badge/Medallion%20Architecture-64748B?style=flat-square">
 </p>
-<p><strong><a href="https://github.com/uuhlynn-oss/uuhlynn-oss/blob/main/projects/maps-fabric.md">View Engineering Case Study →</a></strong></p>
+<p><strong>Engineering Case Studies</strong></p>
+<ul>
+<li><a href="https://github.com/uuhlynn-oss/uuhlynn-oss/blob/main/case-studies/maps-fabric/metadata-driven-architecture.md">Metadata-Driven Pipeline Architecture →</a></li>
+<li><a href="https://github.com/uuhlynn-oss/uuhlynn-oss/blob/main/case-studies/maps-fabric/pyspark-profiling-optimization.md">PySpark Profiling Optimization →</a></li>
+</ul>
+<p><strong><a href="https://github.com/uuhlynn-oss/uuhlynn-oss/blob/main/projects/maps-fabric.md">View Project Overview →</a></strong></p>
 </td></tr>
 </table>
 
@@ -36,8 +50,11 @@ Pipeline Architecture · Metadata-Driven Processing · Data Integration · Data 
 <tr><td width="100%">
 <h3><a href="https://github.com/uuhlynn-oss/uuhlynn-oss/blob/main/projects/maps-databricks.md">MAPS — Data Migration PoC on Azure Databricks</a></h3>
 <p>2026 · Microsoft Data School · Team Project · Case Study</p>
-<p>A data migration PoC with AI-assisted mapping that integrates heterogeneous customer service data into a common target model through metadata-driven transformations and automated data quality checks.</p>
-<p><strong>My Role</strong> · Data Pipeline Implementation · Data Profiling · Data Quality Validation · Data Integration</p>
+<p>A data migration PoC integrating heterogeneous customer service data into a common target model through metadata-driven transformations and automated quality checks.</p>
+<p><strong>My Contribution</strong></p>
+<p>Configured channel-based ingestion with Azure Data Factory, implemented column profiling and rule-based validation, and refactored metadata-driven mapping execution.</p>
+<p><strong>Design Evolution</strong></p>
+<p>The limitations of predefined source structures informed the metadata-driven architecture of the subsequent Microsoft Fabric project.</p>
 <p>
 <img alt="Azure Databricks" src="https://img.shields.io/badge/Azure%20Databricks-FF3621?style=flat-square">
 <img alt="Azure Data Factory" src="https://img.shields.io/badge/Azure%20Data%20Factory-0078D4?style=flat-square">
@@ -53,8 +70,10 @@ Pipeline Architecture · Metadata-Driven Processing · Data Integration · Data 
 <tr><td width="100%">
 <h3><a href="https://github.com/uuhlynn-oss/inference_pipeline_az_5dtteam5">Real-Time Transit Congestion Prediction &amp; Decision Support</a></h3>
 <p>2026 · Microsoft Data School · Team Project</p>
-<p>An Azure-based MVP for predicting bus and subway congestion, combining streaming data processing, parallel ML inference, and RAG-based decision support for transit operators.</p>
-<p><strong>My Role</strong> · Azure Functions Development · ML Inference Integration · Parallel Processing · Alert Automation</p>
+<p>An Azure-based MVP combining streaming data processing, ML inference, and RAG-based decision support for public transit operators.</p>
+<p><strong>My Contribution</strong></p>
+<p>Implemented an Azure Functions prediction workflow, integrated six Azure ML endpoint configurations, and introduced bounded concurrency with per-request error handling.</p>
+<p>Developed PostgreSQL result persistence and automated subway congestion notifications.</p>
 <p>
 <img alt="Azure Functions" src="https://img.shields.io/badge/Azure%20Functions-0078D4?style=flat-square">
 <img alt="Azure Event Hubs" src="https://img.shields.io/badge/Azure%20Event%20Hubs-0078D4?style=flat-square">
@@ -62,10 +81,6 @@ Pipeline Architecture · Metadata-Driven Processing · Data Integration · Data 
 <img alt="Azure ML" src="https://img.shields.io/badge/Azure%20ML-0078D4?style=flat-square">
 <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square">
 </p>
-<p><strong><a href="https://github.com/uuhlynn-oss/inference_pipeline_az_5dtteam5">View Implementation &amp; README →</a></strong></p>
+<p><strong><a href="https://github.com/uuhlynn-oss/inference_pipeline_az_5dtteam5">View Implementation &amp; Source Code →</a></strong></p>
 </td></tr>
 </table>
-
-## Connect
-
-[LinkedIn](https://www.linkedin.com/in/bolyun-kim/) · [Technical Blog](https://velog.io/@uuhlynn/posts)
